@@ -1,0 +1,116 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Mintplex-Labs/anything-llm/refs/heads/master/server/utils/agents/imported-manifest.schema.json",
+  "active": true,
+  "hubId": "wikivectors-wikipedia",
+  "name": "WikiVectors Wikipedia",
+  "schema": "skill-1.0.0",
+  "version": "0.1.0",
+  "description": "Search current English Wikipedia, get cited answers, batch-check claims, and read full pages, infobox facts, or data tables via WikiVectors (updated within the hour).",
+  "author": "WikiVectors",
+  "author_url": "https://wikivectors.com",
+  "license": "MIT",
+  "imported": true,
+  "setup_args": {
+    "WIKIVECTORS_API_KEY": {
+      "type": "string",
+      "required": true,
+      "input": {
+        "type": "password",
+        "default": "",
+        "placeholder": "wv_live_...",
+        "hint": "WikiVectors API key (1,000 free searches/month at https://wikivectors.com). Falls back to WIKIVECTORS_API_KEY env var when blank."
+      }
+    },
+    "WIKIVECTORS_BASE_URL": {
+      "type": "string",
+      "required": false,
+      "input": {
+        "type": "text",
+        "default": "https://wikivectors.com",
+        "placeholder": "https://wikivectors.com",
+        "hint": "WikiVectors API base URL (default: https://wikivectors.com)."
+      }
+    },
+    "WIKIVECTORS_DEFAULT_LIMIT": {
+      "type": "string",
+      "required": false,
+      "input": {
+        "type": "text",
+        "default": "5",
+        "placeholder": "5",
+        "hint": "Default number of Wikipedia passages returned by search (1-20)."
+      }
+    }
+  },
+  "examples": [
+    {
+      "prompt": "Search Wikipedia for Ada Lovelace's work on the Analytical Engine",
+      "call": "{\"action\": \"search\", \"query\": \"Ada Lovelace Analytical Engine\", \"limit\": 3}"
+    },
+    {
+      "prompt": "What year was Ada Lovelace born? Give me a cited answer from Wikipedia.",
+      "call": "{\"action\": \"answer\", \"query\": \"What year was Ada Lovelace born?\"}"
+    },
+    {
+      "prompt": "Fact-check whether Ada Lovelace was born in 1815 and whether she died in 1852",
+      "call": "{\"action\": \"checks\", \"claims\": \"[{\\\"name\\\":\\\"born_1815\\\",\\\"question\\\":\\\"Was Ada Lovelace born in 1815?\\\",\\\"type\\\":\\\"yes_no\\\"},{\\\"name\\\":\\\"died_1852\\\",\\\"question\\\":\\\"Did Ada Lovelace die in 1852?\\\",\\\"type\\\":\\\"yes_no\\\"}]\"}"
+    },
+    {
+      "prompt": "Get the Wikipedia summary for Mount Fuji",
+      "call": "{\"action\": \"page\", \"title\": \"Mount Fuji\"}"
+    },
+    {
+      "prompt": "Get structured Wikipedia infobox facts for Ada Lovelace",
+      "call": "{\"action\": \"facts\", \"title\": \"Ada Lovelace\"}"
+    },
+    {
+      "prompt": "Get structured data tables from the Tokyo Wikipedia article",
+      "call": "{\"action\": \"tables\", \"title\": \"Tokyo\", \"table\": 1}"
+    }
+  ],
+  "entrypoint": {
+    "file": "handler.js",
+    "params": {
+      "action": {
+        "description": "Action to run: search (hybrid Wikipedia paragraph search, default), answer (short cited factual answer), checks (batch fact-check 1-10 claims), page (summary, full article, or historical revision), facts (structured infobox facts), or tables (structured data tables).",
+        "type": "string"
+      },
+      "query": {
+        "description": "Plain-English search query or factual question (used with action=search or action=answer).",
+        "type": "string"
+      },
+      "title": {
+        "description": "Exact Wikipedia article title such as \"Ada Lovelace\" or \"Tokyo\" (used with action=page, facts, or tables).",
+        "type": "string"
+      },
+      "claims": {
+        "description": "JSON array of 1 to 10 claims for action=checks (strings or objects with question, optional name, type in yes_no/choice/number/text, and options for choice).",
+        "type": "string"
+      },
+      "options": {
+        "description": "Optional JSON array or comma-separated list of candidate choices for action=answer.",
+        "type": "string"
+      },
+      "default_type": {
+        "description": "Optional default check type (yes_no, choice, number, or text) for action=checks items without a type.",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Number of passages to return for action=search (1-20).",
+        "type": "number"
+      },
+      "full": {
+        "description": "For action=page, set true to return every section and paragraph instead of only the opening summary.",
+        "type": "boolean"
+      },
+      "as_of": {
+        "description": "Optional ISO date or timestamp (for example \"2020-06-01\") for action=page or action=facts.",
+        "type": "string"
+      },
+      "table": {
+        "description": "Optional 1-based table number for action=tables to fetch only that table.",
+        "type": "number"
+      }
+    }
+  }
+}
