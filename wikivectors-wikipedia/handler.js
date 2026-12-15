@@ -1,7 +1,7 @@
 "use strict";
 
 const LICENSE = "Wikipedia text, CC BY-SA 4.0: cite the url.";
-const USER_AGENT = "wikivectors-anythingllm/0.1.0 (+https://wikivectors.com)";
+const USER_AGENT = "wikivectors-anythingllm/0.1.1 (+https://wikivectors.com)";
 const DEFAULT_BASE_URL = "https://wikivectors.com";
 const DEFAULT_LIMIT = 5;
 const DEFAULT_TIMEOUT_MS = 20000;
@@ -26,12 +26,29 @@ function redact(text, secret) {
   return str;
 }
 
+function unquote(val) {
+  return val.length >= 2 && (val[0] === '"' || val[0] === "'") && val.at(-1) === val[0]
+    ? val.slice(1, -1).trim()
+    : val;
+}
+
+function cleanApiKey(raw) {
+  if (raw === undefined || raw === null) return "";
+  let val = unquote(String(raw).trim());
+  if (/^bearer\s+/i.test(val)) {
+    val = unquote(val.replace(/^bearer\s+/i, "").trim());
+  }
+  return val;
+}
+
 function resolveConfig(ctx) {
   const runtimeArgs = (ctx && ctx.runtimeArgs && typeof ctx.runtimeArgs === "object")
     ? ctx.runtimeArgs
     : {};
-  const rawKey = runtimeArgs.WIKIVECTORS_API_KEY || process.env.WIKIVECTORS_API_KEY || "";
-  const apiKey = String(rawKey).trim();
+  const apiKey =
+    cleanApiKey(runtimeArgs.WIKIVECTORS_API_KEY) ||
+    cleanApiKey(process.env.WIKIVECTORS_KEY) ||
+    cleanApiKey(process.env.WIKIVECTORS_API_KEY);
 
   const rawBase = runtimeArgs.WIKIVECTORS_BASE_URL || process.env.WIKIVECTORS_BASE_URL || DEFAULT_BASE_URL;
   const baseUrl = String(rawBase).trim().replace(/\/+$/, "") || DEFAULT_BASE_URL;
@@ -76,7 +93,7 @@ async function callApi(cfg, method, apiPath, { payload = null, params = null, ti
     return {
       data: null,
       error:
-        "WikiVectors API key is not configured. Set WIKIVECTORS_API_KEY in the skill's setup settings (or as an environment variable). Get a free key (1,000 searches/month) at https://wikivectors.com.",
+        "WikiVectors API key is not configured. Set WIKIVECTORS_API_KEY in the skill's setup settings (or WIKIVECTORS_KEY / WIKIVECTORS_API_KEY as an environment variable). Get a free key (1,000 searches/month) at https://wikivectors.com.",
     };
   }
 

@@ -4,7 +4,7 @@
   "hubId": "wikivectors-wikipedia",
   "name": "WikiVectors Wikipedia",
   "schema": "skill-1.0.0",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Search current English Wikipedia, get cited answers, batch-check claims, and read full pages, infobox facts, or data tables via WikiVectors (updated within the hour).",
   "author": "WikiVectors",
   "author_url": "https://wikivectors.com",
@@ -18,7 +18,7 @@
         "type": "password",
         "default": "",
         "placeholder": "wv_live_...",
-        "hint": "WikiVectors API key (1,000 free searches/month at https://wikivectors.com). Falls back to WIKIVECTORS_API_KEY env var when blank."
+        "hint": "WikiVectors API key (1,000 free searches/month at https://wikivectors.com). Falls back to WIKIVECTORS_KEY or WIKIVECTORS_API_KEY env var when blank."
       }
     },
     "WIKIVECTORS_BASE_URL": {

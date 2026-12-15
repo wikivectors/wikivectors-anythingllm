@@ -380,28 +380,49 @@ test("tables action calls GET /v1/pages/{encoded}/tables with optional 1-based t
   }
 });
 
-test("missing API key returns setup guidance and falls back to WIKIVECTORS_API_KEY env var", async () => {
+test("missing API key returns setup guidance and falls back to WIKIVECTORS_KEY and WIKIVECTORS_API_KEY env vars", async () => {
   const { runtime } = require(HANDLER_PATH);
+  const prevKey = process.env.WIKIVECTORS_KEY;
   const prevEnv = process.env.WIKIVECTORS_API_KEY;
+  delete process.env.WIKIVECTORS_KEY;
   delete process.env.WIKIVECTORS_API_KEY;
-  let called = false;
-  const restore = mockFetch(async () => {
-    called = true;
+  const authHeaders = [];
+  const restore = mockFetch(async (_url, init) => {
+    authHeaders.push(init.headers.Authorization);
     return jsonResponse({ results: [] });
   });
 
   try {
-    const { ctx } = makeContext({ runtimeArgs: { WIKIVECTORS_API_KEY: "" } });
+    const { ctx } = makeContext({ runtimeArgs: { WIKIVECTORS_API_KEY: "   " } });
     const out = await runtime.handler.call(ctx, { action: "search", query: "Ada" });
-    assert.equal(called, false);
+    assert.equal(authHeaders.length, 0);
+    assert.match(out, /WIKIVECTORS_KEY/);
     assert.match(out, /WIKIVECTORS_API_KEY/);
 
-    process.env.WIKIVECTORS_API_KEY = "wv_test_env_fallback_key";
+    // Falls back to WIKIVECTORS_API_KEY when WIKIVECTORS_KEY is unset/blank, trimming Bearer + quotes.
+    process.env.WIKIVECTORS_KEY = "   ";
+    process.env.WIKIVECTORS_API_KEY = 'Bearer "wv_test_env_fallback_key"';
     const out2 = await runtime.handler.call(ctx, { action: "search", query: "Ada" });
-    assert.equal(called, true);
+    assert.equal(authHeaders.length, 1);
+    assert.equal(authHeaders[0], "Bearer wv_test_env_fallback_key");
     assert.deepEqual(JSON.parse(out2).results, []);
+
+    // WIKIVECTORS_KEY takes precedence over WIKIVECTORS_API_KEY, trimming quotes + Bearer.
+    process.env.WIKIVECTORS_KEY = '  "Bearer wv_test_primary_key"  ';
+    await runtime.handler.call(ctx, { action: "search", query: "Ada" });
+    assert.equal(authHeaders[1], "Bearer wv_test_primary_key");
+
+    // runtimeArgs.WIKIVECTORS_API_KEY overrides env vars and trims quotes/Bearer.
+    const { ctx: ctxExplicit } = makeContext({ runtimeArgs: { WIKIVECTORS_API_KEY: "'Bearer wv_test_explicit'" } });
+    await runtime.handler.call(ctxExplicit, { action: "search", query: "Ada" });
+    assert.equal(authHeaders[2], "Bearer wv_test_explicit");
   } finally {
     restore();
+    if (prevKey === undefined) {
+      delete process.env.WIKIVECTORS_KEY;
+    } else {
+      process.env.WIKIVECTORS_KEY = prevKey;
+    }
     if (prevEnv === undefined) {
       delete process.env.WIKIVECTORS_API_KEY;
     } else {
